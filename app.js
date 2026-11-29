@@ -982,11 +982,15 @@ function initMap() {
   if (!el) return;
 
   mainMap = L.map('map', {
-    zoomControl: true, attributionControl: false
+    zoomControl: true, attributionControl: true
   }).setView([30, 10], 2);
+  mainMap.attributionControl.setPrefix(false);
 
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-    maxZoom: 19, subdomains: 'abcd'
+  // CARTO basemaps now require an API key; OpenStreetMap tiles are keyless.
+  // The soft grey look comes from a CSS filter on .osm-tiles (style.css).
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, className: 'osm-tiles',
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
   }).addTo(mainMap);
 
   mainMap.createPane('countriesPane');

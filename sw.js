@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mes-voyages-v19';
+const CACHE_NAME = 'mes-voyages-v20';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -36,6 +36,8 @@ self.addEventListener('fetch', event => {
       url.origin === 'https://identitytoolkit.googleapis.com' ||
       url.origin === 'https://securetoken.googleapis.com' ||
       url.hostname === 'nominatim.openstreetmap.org' ||
+      // OSM tile policy: don't store tiles in our own cache, let the browser's HTTP cache handle them
+      url.hostname === 'tile.openstreetmap.org' ||
       url.hostname.endsWith('.wikipedia.org') ||
       url.pathname.endsWith('manifest.json')) {
     return;
@@ -63,7 +65,7 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // Third-party libraries and tiles: cache first
+  // Third-party libraries: cache first
   event.respondWith(
     caches.match(event.request).then(cached => {
       if (cached) return cached;
