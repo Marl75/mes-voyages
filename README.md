@@ -48,7 +48,7 @@ The logic in `logic.js` is covered by `tests/logic.test.js`:
 
 Any static host works (GitHub Pages, Firebase Hosting…). After deploying:
 
-- Publish `firestore.rules` (Firebase console → Firestore → Rules, or `firebase deploy --only firestore:rules`).
+- Publish `firestore.rules` (Firebase console → Firestore → Rules, or `firebase deploy --only firestore:rules`). The Firebase project is shared with Trip Book: this file is a copy of `trip-book/firestore.rules`, which is the reference. Never publish a version without the Trip Book rules.
 - Add the site's domain to Firebase Auth → Settings → Authorized domains.
 - Restrict the Firebase API key to that domain (Google Cloud console → APIs & Services → Credentials → HTTP referrers).
 
