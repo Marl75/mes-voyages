@@ -28,7 +28,12 @@ const I18N = {
     emailPh: 'Email', passwordPh: 'Mot de passe',
     login: 'Se connecter', register: 'Créer un compte', or: 'ou', forgot: 'Mot de passe oublié ?',
     googleLogin: 'Continuer avec Google',
-    logout: 'Se déconnecter', langSwitch: 'English',
+    logout: 'Se déconnecter', langSwitch: 'English', privacy: 'Confidentialité',
+    deleteAccount: 'Supprimer mon compte', deleteForGood: 'Supprimer définitivement',
+    deleteAccountBody: 'Ton compte et tes {n} destination(s) seront effacés pour de bon.',
+    deleteGoogle: 'Pour confirmer, Google va te demander de te reconnecter.',
+    deleteWrongPw: 'Mot de passe incorrect.', deleteOffline: 'Pas de connexion internet. Réessaie une fois en ligne.',
+    deleteFailed: 'La suppression n\'a pas marché. Réessaie.',
     searchPh: 'Rechercher…',
     filterAll: 'Tous', filterDone: 'Visités', filterPlanned: 'Planifiés', filterIdea: 'Idées',
     navMap: 'Carte', navList: 'Liste', navPlanning: 'Planning', navStats: 'Stats',
@@ -94,7 +99,12 @@ const I18N = {
     emailPh: 'Email', passwordPh: 'Password',
     login: 'Log in', register: 'Create account', or: 'or', forgot: 'Forgot password?',
     googleLogin: 'Continue with Google',
-    logout: 'Log out', langSwitch: 'Français',
+    logout: 'Log out', langSwitch: 'Français', privacy: 'Privacy',
+    deleteAccount: 'Delete my account', deleteForGood: 'Delete for good',
+    deleteAccountBody: 'Your account and your {n} destination(s) will be erased for good.',
+    deleteGoogle: 'To confirm, Google will ask you to sign in again.',
+    deleteWrongPw: 'Wrong password.', deleteOffline: 'No internet connection. Try again once online.',
+    deleteFailed: 'Deleting did not work. Try again.',
     searchPh: 'Search…',
     filterAll: 'All', filterDone: 'Visited', filterPlanned: 'Planned', filterIdea: 'Ideas',
     navMap: 'Map', navList: 'List', navPlanning: 'Timeline', navStats: 'Stats',
@@ -426,7 +436,62 @@ function enterApp(user) {
   setTimeout(() => initMap(), 300);
 }
 
-function logout() {
+// Shared device: logging out also erases the offline copy of the destinations
+async function logout() {
+  logoutUi();
+  if (!state.firebaseReady) return;
+  await firebase.auth().signOut();
+  await clearLocalCopy();
+  location.reload();
+}
+async function clearLocalCopy() {
+  try { await firebase.firestore().terminate(); await firebase.firestore().clearPersistence(); }
+  catch (e) { console.warn('Local copy not erased:', e); }
+}
+
+// Account deletion: destinations, then the account. Firebase needs a recent sign-in:
+// password again, or Google again. Must be online.
+const usesGoogle = () => firebase.auth().currentUser.providerData.some(p => p.providerId === 'google.com');
+function openDeleteAccount() {
+  document.getElementById('user-menu').classList.add('hidden');
+  const google = usesGoogle();
+  document.getElementById('delete-account-text').textContent = t('deleteAccountBody', { n: state.destinations.length });
+  document.getElementById('delete-pw').classList.toggle('hidden', google);
+  document.getElementById('delete-pw').value = '';
+  document.getElementById('delete-google').classList.toggle('hidden', !google);
+  document.getElementById('delete-error').classList.add('hidden');
+  document.getElementById('delete-account-overlay').classList.remove('hidden');
+}
+function closeDeleteAccount() { document.getElementById('delete-account-overlay').classList.add('hidden'); }
+async function submitDeleteAccount() {
+  const btn = document.getElementById('delete-confirm'), err = document.getElementById('delete-error');
+  btn.disabled = true; err.classList.add('hidden');
+  try {
+    if (navigator.onLine === false) throw { code: 'auth/network-request-failed' };
+    const user = firebase.auth().currentUser;
+    if (usesGoogle()) await user.reauthenticateWithPopup(new firebase.auth.GoogleAuthProvider());
+    else await user.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(user.email, document.getElementById('delete-pw').value));
+    if (unsubscribeDestinations) { unsubscribeDestinations(); unsubscribeDestinations = null; }
+    const db = firebase.firestore(), col = db.collection('users').doc(user.uid).collection('destinations');
+    for (;;) {
+      const qs = await col.limit(300).get({ source: 'server' });
+      if (qs.empty) break;
+      const batch = db.batch(); qs.docs.forEach(d => batch.delete(d.ref)); await batch.commit();
+    }
+    await user.delete();
+    await clearLocalCopy();
+    location.reload();
+  } catch (e) {
+    console.error(e);
+    const code = e && e.code;
+    err.textContent = ['auth/invalid-credential', 'auth/wrong-password', 'auth/missing-password', 'auth/invalid-login-credentials'].includes(code) ? t('deleteWrongPw')
+      : code === 'auth/network-request-failed' ? t('deleteOffline') : t('deleteFailed');
+    err.classList.remove('hidden');
+    btn.disabled = false;
+  }
+}
+
+function logoutUi() {
   if (unsubscribeDestinations) {
     unsubscribeDestinations();
     unsubscribeDestinations = null;
@@ -1752,6 +1817,9 @@ window.registerUser = registerUser;
 window.loginGoogle = loginGoogle;
 window.resetPassword = resetPassword;
 window.logout = logout;
+window.openDeleteAccount = openDeleteAccount;
+window.closeDeleteAccount = closeDeleteAccount;
+window.submitDeleteAccount = submitDeleteAccount;
 window.toggleUserMenu = toggleUserMenu;
 window.switchView = switchView;
 window.openAddModal = openAddModal;
