@@ -731,3 +731,5 @@ body {
 .stat-flags { display: flex; flex-wrap: wrap; gap: 6px; font-size: 1.4rem; }
 .stat-empty { color: var(--text-muted); font-size: 0.8rem; }
 .date-row input { min-width: 0; }
+a.user-menu-item { display: block; color: inherit; text-decoration: none; box-sizing: border-box; }
+#delete-account-overlay .auth-input { width: 100%; box-sizing: border-box; margin: 8px 0; }
