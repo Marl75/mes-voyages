@@ -8,12 +8,12 @@
 // ============================================
 
 const FIREBASE_CONFIG = {
-  apiKey: "AIzaSyBHwzRBffLsMpMOarwlQL5O44vVCNXYyS0",
-  authDomain: "mes-voyages-acea0.firebaseapp.com",
-  projectId: "mes-voyages-acea0",
-  storageBucket: "mes-voyages-acea0.firebasestorage.app",
-  messagingSenderId: "427321810486",
-  appId: "1:427321810486:web:15b2e48476b191dc598297"
+  apiKey: "AIzaSyD7NqsqJMi7tqHVkWOQDuTYSxK7YSmteq0",
+  authDomain: "my-trips-u7hz6.firebaseapp.com",
+  projectId: "my-trips-u7hz6",
+  storageBucket: "my-trips-u7hz6.firebasestorage.app",
+  messagingSenderId: "899384761180",
+  appId: "1:899384761180:web:bb3cad9dabc0af478bff99"
 };
 
 const NOMINATIM_URL = 'https://nominatim.openstreetmap.org';
